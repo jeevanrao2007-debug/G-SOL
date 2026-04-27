@@ -1,0 +1,69 @@
+{
+  "entities": {
+    "Need": {
+      "title": "Crisis Need",
+      "description": "A specific need extracted from a crisis report.",
+      "type": "object",
+      "properties": {
+        "raw_input": { "type": "string", "description": "Original natural language text" },
+        "description": { "type": "string", "description": "Extracted description" },
+        "required_skill": { "type": "string", "enum": ["medical", "rescue", "logistics", "counseling"] },
+        "urgency_level": { "type": "integer", "description": "1-10 level" },
+        "priority_score": { "type": "number" },
+        "location_text": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "assigned", "escalated", "resolved"] },
+        "assigned_volunteer_id": { "type": "string" },
+        "explanation": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["raw_input", "description", "required_skill", "urgency_level", "status", "created_at"]
+    },
+    "Volunteer": {
+      "title": "Volunteer",
+      "description": "A volunteer ready to help.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "skill": { "type": "string", "enum": ["medical", "rescue", "logistics", "counseling"] },
+        "available": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "active_assignment_count": { "type": "integer" },
+        "max_active_assignments": { "type": "integer" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "skill", "available", "rating", "active_assignment_count", "max_active_assignments"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "A matching between a need and a volunteer.",
+      "type": "object",
+      "properties": {
+        "need_id": { "type": "string" },
+        "volunteer_id": { "type": "string" },
+        "volunteer_name": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "completed", "cancelled"] },
+        "explanation": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["need_id", "volunteer_id", "volunteer_name", "status", "created_at"]
+    },
+    "EventLog": {
+      "title": "Event Log",
+      "description": "System event audit trail.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["NEED_CREATED", "NEED_ASSIGNED", "ESCALATED", "PREDICTED_ESCALATION", "RESOLVED"] },
+        "payload": { "type": "object" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "timestamp"]
+    }
+  },
+  "firestore": {
+    "needs": { "schema": "Need", "description": "Collection of crisis needs" },
+    "volunteers": { "schema": "Volunteer", "description": "Collection of volunteers" },
+    "assignments": { "schema": "Assignment", "description": "Collection of assignments" },
+    "event_logs": { "schema": "EventLog", "description": "Audit trail of system events" },
+    "system_metrics": { "schema": { "type": "object" }, "description": "System-wide live metrics" }
+  }
+}

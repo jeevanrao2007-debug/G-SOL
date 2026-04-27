@@ -1,0 +1,6 @@
+{
+  "name": "ARIA — Adaptive Resource Intelligence Agent",
+  "description": "Real-time crisis response coordination platform using Gemini AI for intelligent extraction and volunteer matching.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["AI-powered crisis reporting", "Intelligent volunteer matching", "Real-time coordination"]
+}

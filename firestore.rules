@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- ENTITY VALIDATIONS ---
+
+    function isValidNeed(data) {
+      return data.keys().hasAll(['description', 'required_skill', 'urgency_level', 'status', 'created_at']) &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.required_skill in ['medical', 'rescue', 'logistics', 'counseling'] &&
+             data.urgency_level is int && data.urgency_level >= 1 && data.urgency_level <= 10 &&
+             data.status in ['open', 'assigned', 'escalated', 'resolved'] &&
+             data.created_at == request.time;
+    }
+
+    function isValidVolunteer(data) {
+      return data.keys().hasAll(['name', 'skill', 'available', 'rating', 'active_assignment_count', 'max_active_assignments']) &&
+             data.name is string && data.name.size() <= 100 &&
+             data.skill in ['medical', 'rescue', 'logistics', 'counseling'] &&
+             data.available is bool &&
+             data.rating is number &&
+             data.active_assignment_count is int &&
+             data.max_active_assignments is int;
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /needs/{needId} {
+      allow read: if isSignedIn();
+      allow list: if isSignedIn();
+      
+      allow create: if isSignedIn() && isValidNeed(incoming()) && isValidId(needId);
+      
+      allow update: if isSignedIn() && (
+        // Action: Self-assign or update status
+        (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assigned_volunteer_id', 'assigned_volunteer_name', 'score_breakdown', 'explanation'])) ||
+        // Action: Escalation by system (though system bypasses, we define it)
+        (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'urgency_level']))
+      );
+    }
+
+    match /volunteers/{volunteerId} {
+      allow read: if isSignedIn();
+      allow list: if isSignedIn();
+      
+      // Volunteers are usually managed by the system or admins
+      allow write: if isSignedIn(); 
+    }
+
+    match /assignments/{assignmentId} {
+      allow read: if isSignedIn();
+      allow list: if isSignedIn();
+      
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+    }
+
+    match /event_logs/{logId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn(); // Logs are additive
+    }
+
+    match /escalations/{escalationId} {
+      allow read: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+    }
+    
+    match /system_metrics/{metricId} {
+      allow read: if isSignedIn();
+    }
+  }
+}
